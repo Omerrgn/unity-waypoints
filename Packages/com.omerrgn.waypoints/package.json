@@ -5,6 +5,9 @@
   "description": "Straight-line paths that you edit with handles in the Scene view, and a component that moves objects along them.",
   "unity": "6000.0",
   "license": "MIT",
+  "documentationUrl": "https://github.com/Omerrgn/unity-waypoints#readme",
+  "changelogUrl": "https://github.com/Omerrgn/unity-waypoints/blob/main/CHANGELOG.md",
+  "licensesUrl": "https://github.com/Omerrgn/unity-waypoints/blob/main/LICENSE",
   "keywords": [
     "waypoint",
     "path",
