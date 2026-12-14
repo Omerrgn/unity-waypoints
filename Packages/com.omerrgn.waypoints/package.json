@@ -17,5 +17,12 @@
   "author": {
     "name": "Omerrgn",
     "url": "https://github.com/Omerrgn"
-  }
+  },
+  "samples": [
+    {
+      "displayName": "Three Paths",
+      "description": "Three cubes follow an open zigzag with Loop, a shallow V with PingPong and a closed hexagon with Loop.",
+      "path": "Samples~/ThreePaths"
+    }
+  ]
 }
