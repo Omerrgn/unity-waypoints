@@ -1,0 +1,18 @@
+{
+  "name": "com.omerrgn.waypoints",
+  "version": "0.1.0",
+  "displayName": "Waypoints",
+  "description": "Straight-line paths that you edit with handles in the Scene view, and a component that moves objects along them.",
+  "unity": "6000.0",
+  "license": "MIT",
+  "keywords": [
+    "waypoint",
+    "path",
+    "path following",
+    "patrol"
+  ],
+  "author": {
+    "name": "Omerrgn",
+    "url": "https://github.com/Omerrgn"
+  }
+}
