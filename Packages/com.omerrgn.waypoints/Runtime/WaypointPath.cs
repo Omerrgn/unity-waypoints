@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace Omerrgn.Waypoints
@@ -7,7 +8,7 @@ namespace Omerrgn.Waypoints
     {
         [SerializeField] private Vector3[] points;
 
-        public Vector3[] Points => points;
+        public IReadOnlyList<Vector3> Points => points;
         public Vector3 CurrentPosition => _currentPosition;
 
         private Vector3 _currentPosition;

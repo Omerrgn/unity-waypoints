@@ -3,38 +3,45 @@ using UnityEngine;
 
 namespace Omerrgn.Waypoints.Editor
 {
-    // Editor for the waypoints
-    [CustomEditor(typeof(WaypointPath))]
+    [CustomEditor(typeof(WaypointPath)), CanEditMultipleObjects]
     public class WaypointPathEditor : UnityEditor.Editor
     {
-        private WaypointPath Path => target as WaypointPath;
-
         private void OnSceneGUI()
         {
+            var path = (WaypointPath)target;
+            Vector3 origin = path.CurrentPosition;
+
+            // With CanEditMultipleObjects Unity does not allow serializedObject inside OnSceneGUI,
+            // so each selected path is read and written through its own SerializedObject
+            using var pathObject = new SerializedObject(path);
+            SerializedProperty points = pathObject.FindProperty("points");
+
             Handles.color = Color.red;
-            for (int i = 0; i < Path.Points.Length; i++)
+            for (int i = 0; i < points.arraySize; i++)
             {
+                SerializedProperty point = points.GetArrayElementAtIndex(i);
+                Vector3 position = origin + point.vector3Value;
+
                 EditorGUI.BeginChangeCheck();
-
-                // Create the handle
-                Vector3 currentPoint = Path.CurrentPosition + Path.Points[i];
-                Vector3 newPoint = Handles.FreeMoveHandle(currentPoint, 0.7f,
+                Vector3 newPosition = Handles.FreeMoveHandle(position, 0.7f,
                     new Vector3(0.3f, 0.3f, 0.3f), Handles.SphereHandleCap);
+                if (EditorGUI.EndChangeCheck())
+                {
+                    point.vector3Value = newPosition - origin;
+                }
 
-                // Create the label
                 var labelStyle = new GUIStyle();
                 labelStyle.fontStyle = FontStyle.Bold;
                 labelStyle.fontSize = 16;
                 labelStyle.normal.textColor = Color.yellow;
                 Vector3 labelOffset = Vector3.down * 0.35f + Vector3.right * 0.35f;
-                Handles.Label(Path.CurrentPosition + Path.Points[i] + labelOffset,
-                    $"{i + 1}", labelStyle);
+                Handles.Label(newPosition + labelOffset, $"{i + 1}", labelStyle);
+            }
 
-                if (EditorGUI.EndChangeCheck())
-                {
-                    Undo.RecordObject(target, "Move Waypoint");
-                    Path.Points[i] = newPoint - Path.CurrentPosition;
-                }
+            // Records Undo and prefab overrides and marks the scene dirty, only when a point moved
+            if (pathObject.ApplyModifiedProperties())
+            {
+                Undo.SetCurrentGroupName("Move Waypoint");
             }
         }
     }
