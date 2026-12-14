@@ -23,8 +23,8 @@ namespace Omerrgn.Waypoints
         [Tooltip("Units per second")]
         [SerializeField, Min(0f)] private float speed = 5f;
 
-        [Tooltip("Once stops at the end. Loop jumps back to the first point and starts over. " +
-                 "PingPong turns back at each end.")]
+        [Tooltip("Once stops at the end. Loop starts over: it goes on around a closed path and jumps " +
+                 "back to the first point of an open one. PingPong turns back at each end.")]
         [SerializeField] private FollowMode mode = FollowMode.Once;
 
         [Tooltip("Jump to the first point when starting. Off: walk there from where the object is.")]
@@ -42,7 +42,9 @@ namespace Omerrgn.Waypoints
         [Tooltip("Called when the follower stops at the end of the path")]
         [SerializeField] private UnityEvent onEndReached = new UnityEvent();
 
-        private int _targetIndex;
+        // Stops are the points in the order they are visited. A closed path ends back at its first
+        // point, so it has one more stop than it has points.
+        private int _targetStop;
         private int _direction = 1;
         private bool _finished;
         private bool _jumpToStart;
@@ -73,7 +75,7 @@ namespace Omerrgn.Waypoints
         }
 
         // The point the follower is moving to, or -1 without a path
-        public int TargetIndex => HasPoints ? Mathf.Min(_targetIndex, LastIndex) : -1;
+        public int TargetIndex => HasPoints ? Mathf.Min(_targetStop, LastStop) % path.Count : -1;
 
         public bool IsFinished => _finished;
 
@@ -83,7 +85,7 @@ namespace Omerrgn.Waypoints
 
         private bool HasPoints => path != null && path.Count > 0;
 
-        private int LastIndex => path.Count - 1;
+        private int LastStop => path.IsClosed && path.Count > 1 ? path.Count : path.Count - 1;
 
         private void Awake()
         {
@@ -102,7 +104,7 @@ namespace Omerrgn.Waypoints
 
         public void Restart()
         {
-            _targetIndex = 0;
+            _targetStop = 0;
             _direction = 1;
             _finished = false;
             _jumpToStart = startAtFirstPoint;
@@ -138,7 +140,7 @@ namespace Omerrgn.Waypoints
 
         private void Move(float distance)
         {
-            // Each pass reaches a point or uses up the distance. Limiting the passes keeps a path whose
+            // Each pass reaches a stop or uses up the distance. Limiting the passes keeps a path whose
             // points all lie in one place from looping forever.
             int passes = path.Count + 1;
             for (int pass = 0; pass < passes; pass++)
@@ -150,7 +152,7 @@ namespace Omerrgn.Waypoints
                 }
 
                 // The path may have lost points since the last pass
-                _targetIndex = Mathf.Min(_targetIndex, LastIndex);
+                _targetStop = Mathf.Min(_targetStop, LastStop);
 
                 if (_jumpToStart)
                 {
@@ -160,7 +162,7 @@ namespace Omerrgn.Waypoints
                 }
 
                 Vector3 position = transform.position;
-                Vector3 target = path.GetPosition(_targetIndex);
+                Vector3 target = path.GetPosition(TargetIndex);
                 float toTarget = Vector3.Distance(position, target);
                 if (toTarget > distance)
                 {
@@ -177,20 +179,26 @@ namespace Omerrgn.Waypoints
 
         private void Arrive()
         {
-            int reachedIndex = _targetIndex;
-            int next = _targetIndex + _direction;
+            int lastStop = LastStop;
+            int reachedIndex = _targetStop % path.Count;
+            int next = _targetStop + _direction;
 
-            if (next < 0 || next > LastIndex)
+            if (next < 0 || next > lastStop)
             {
-                if (mode == FollowMode.Once || LastIndex == 0)
+                if (mode == FollowMode.Once || lastStop == 0)
                 {
                     _finished = true;
-                    next = _targetIndex;
+                    next = _targetStop;
                 }
                 else if (mode == FollowMode.PingPong)
                 {
                     _direction = -_direction;
-                    next = _targetIndex + _direction;
+                    next = _targetStop + _direction;
+                }
+                else if (path.IsClosed)
+                {
+                    // The last stop is the first point, so the next lap goes on to the second
+                    next = 1;
                 }
                 else
                 {
@@ -199,7 +207,7 @@ namespace Omerrgn.Waypoints
                 }
             }
 
-            _targetIndex = next;
+            _targetStop = next;
             bool reachedEnd = _finished;
 
             // Invoked last, so a handler that restarts the follower or changes its path is not overwritten

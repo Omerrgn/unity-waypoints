@@ -9,7 +9,16 @@ namespace Omerrgn.Waypoints
     {
         [SerializeField] private Vector3[] points = new Vector3[0];
 
+        [Tooltip("Connect the last point back to the first")]
+        [SerializeField] private bool closed;
+
         public int Count => points.Length;
+
+        public bool IsClosed
+        {
+            get => closed;
+            set => closed = value;
+        }
 
         // World position of a point
         public Vector3 GetPosition(int index)
@@ -37,10 +46,12 @@ namespace Omerrgn.Waypoints
                 Gizmos.DrawWireSphere(GetPosition(i), 0.5f);
             }
 
+            // With two points the closing line would lie on the first one
+            int lineCount = closed && points.Length > 2 ? points.Length : points.Length - 1;
             Gizmos.color = Color.gray;
-            for (int i = 0; i < points.Length - 1; i++)
+            for (int i = 0; i < lineCount; i++)
             {
-                Gizmos.DrawLine(GetPosition(i), GetPosition(i + 1));
+                Gizmos.DrawLine(GetPosition(i), GetPosition((i + 1) % points.Length));
             }
         }
     }
