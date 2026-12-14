@@ -30,8 +30,6 @@ namespace Omerrgn.Waypoints.Editor
                 Handles.Label(Path.CurrentPosition + Path.Points[i] + labelOffset,
                     $"{i + 1}", labelStyle);
 
-                EditorGUI.EndChangeCheck();
-
                 if (EditorGUI.EndChangeCheck())
                 {
                     Undo.RecordObject(target, "Move Waypoint");
