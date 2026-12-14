@@ -1,47 +1,46 @@
-using System.Collections.Generic;
+using System;
 using UnityEngine;
 
 namespace Omerrgn.Waypoints
 {
-    // Waypoints for characters to follow
+    // A path for objects to follow. The points are in the object's local space, so the path moves,
+    // rotates and scales with the object, in Edit mode and during play.
     public class WaypointPath : MonoBehaviour
     {
-        [SerializeField] private Vector3[] points;
+        [SerializeField] private Vector3[] points = new Vector3[0];
 
-        public IReadOnlyList<Vector3> Points => points;
-        public Vector3 CurrentPosition => _currentPosition;
+        public int Count => points.Length;
 
-        private Vector3 _currentPosition;
-        private bool _gameStarted;
-
-        private void Start()
+        // World position of a point
+        public Vector3 GetPosition(int index)
         {
-            _gameStarted = true;
-            _currentPosition = transform.position;
+            return transform.TransformPoint(GetLocalPosition(index));
         }
 
-        public Vector3 GetWaypointPosition(int index)
+        // Position of a point relative to the object, as entered in the Inspector
+        public Vector3 GetLocalPosition(int index)
         {
-            return CurrentPosition + points[index];
+            if (index < 0 || index >= points.Length)
+            {
+                throw new ArgumentOutOfRangeException(nameof(index), index,
+                    $"'{name}' has {points.Length} points.");
+            }
+
+            return points[index];
         }
 
         private void OnDrawGizmos()
         {
-            if (!_gameStarted && transform.hasChanged)
-            {
-                _currentPosition = transform.position;
-            }
-
+            Gizmos.color = Color.green;
             for (int i = 0; i < points.Length; i++)
             {
-                Gizmos.color = Color.green;
-                Gizmos.DrawWireSphere(points[i] + _currentPosition, 0.5f);
+                Gizmos.DrawWireSphere(GetPosition(i), 0.5f);
+            }
 
-                if (i < points.Length - 1)
-                {
-                    Gizmos.color = Color.gray;
-                    Gizmos.DrawLine(points[i] + _currentPosition, points[i + 1] + _currentPosition);
-                }
+            Gizmos.color = Color.gray;
+            for (int i = 0; i < points.Length - 1; i++)
+            {
+                Gizmos.DrawLine(GetPosition(i), GetPosition(i + 1));
             }
         }
     }

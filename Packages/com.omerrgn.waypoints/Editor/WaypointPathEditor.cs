@@ -9,7 +9,7 @@ namespace Omerrgn.Waypoints.Editor
         private void OnSceneGUI()
         {
             var path = (WaypointPath)target;
-            Vector3 origin = path.CurrentPosition;
+            Transform pathTransform = path.transform;
 
             // With CanEditMultipleObjects Unity does not allow serializedObject inside OnSceneGUI,
             // so each selected path is read and written through its own SerializedObject
@@ -20,14 +20,14 @@ namespace Omerrgn.Waypoints.Editor
             for (int i = 0; i < points.arraySize; i++)
             {
                 SerializedProperty point = points.GetArrayElementAtIndex(i);
-                Vector3 position = origin + point.vector3Value;
+                Vector3 position = pathTransform.TransformPoint(point.vector3Value);
 
                 EditorGUI.BeginChangeCheck();
                 Vector3 newPosition = Handles.FreeMoveHandle(position, 0.7f,
                     new Vector3(0.3f, 0.3f, 0.3f), Handles.SphereHandleCap);
                 if (EditorGUI.EndChangeCheck())
                 {
-                    point.vector3Value = newPosition - origin;
+                    point.vector3Value = pathTransform.InverseTransformPoint(newPosition);
                 }
 
                 var labelStyle = new GUIStyle();
